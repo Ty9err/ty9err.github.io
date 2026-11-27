@@ -1213,3 +1213,11 @@ ul.products .product > .media, .project > .project-img {
 @media (max-width: 800px) {
   .title-screws .screw.end { width: var(--screw-phone); height: var(--screw-phone); }
 }
+
+/* Desktop: the page cards are 5px wider on each side. The extra width goes into the side padding,
+   so everything inside stays exactly where it was; only the corner screws (which sit 24px from the
+   edge) and the two gray lines move out with the sides. */
+@media (min-width: 801px) {
+  main.card { width: calc(100% - 3rem + 10px); max-width: 1010px;
+              padding-left: calc(2rem + 5px); padding-right: calc(2rem + 5px); }
+}

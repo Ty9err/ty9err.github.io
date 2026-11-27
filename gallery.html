@@ -273,7 +273,7 @@
     /* How many ROWS of pictures to show: START_ROWS when the gallery opens (or a filter changes),
        then MORE_ROWS each time "Load more" is pressed. Rows are 5 pictures on desktop, 2 on phones. */
     const START_ROWS = 4, MORE_ROWS = 4;
-    let loadedMore = false;   // has "Load More" been pressed since the last filter change?
+    let loadedMore = false;   // has "Load More" been pressed since the last filter change? (then it loads by itself)
     const perRow = () => getComputedStyle(grid).gridTemplateColumns.split(" ").length;
 
     /* FILTER BUTTONS
@@ -551,7 +551,23 @@
     });
     $("shuffle").addEventListener("click", () => { mixed = true; refresh(true); });   // mix everything up
     $("clearTag").addEventListener("click", () => { tag = ""; refresh(false); });
-    $("more").addEventListener("click", () => { loadedMore = true; showMore(); });
+    $("more").addEventListener("click", () => { loadedMore = true; showMore(); autoLoad(); });
+
+    /* After "Load More" has been pressed once, more pieces load by themselves as the visitor
+       scrolls near the bottom, until the end. Changing a filter, Shuffle or Reset goes back to
+       needing the button. */
+    let waiting = false;
+    function autoLoad() {
+      waiting = false;
+      if (!loadedMore || shown >= current.length) return;
+      if ($("more").getBoundingClientRect().top < innerHeight + 600) {   // within 600px of the screen
+        showMore();
+        requestAnimationFrame(autoLoad);   // keep going if the screen still isn't full
+      }
+    }
+    const nudge = () => { if (!waiting) { waiting = true; requestAnimationFrame(autoLoad); } };
+    addEventListener("scroll", nudge, { passive: true });
+    addEventListener("resize", nudge);
     $("lbClose").addEventListener("click", () => lb.close());
     lb.addEventListener("click", e => { if (e.target === lb) lb.close(); });   // click outside to close
 
