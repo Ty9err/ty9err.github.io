@@ -67,6 +67,7 @@ nav li + li::before {
 }
 nav a { color: var(--text); text-decoration: none; font-size: 1.05rem; }
 nav a:hover { color: var(--accent); }
+@media (hover: hover) { nav a:hover { font-weight: 700; } }   /* mouse hover: bold too (the menu doesn't shift; each tab already saves room for its bold width) */
 nav a[aria-current="page"] { color: var(--accent); font-weight: 700; }   /* the page you're on is bold */
 /* The page you're on gently floats, and can't be clicked again (you're already there).
    Change 2px for a bigger or smaller float, and 3s for the speed. */
