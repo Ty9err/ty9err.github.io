@@ -1221,3 +1221,21 @@ ul.products .product > .media, .project > .project-img {
   main.card { width: calc(100% - 3rem + 10px); max-width: 1010px;
               padding-left: calc(2rem + 5px); padding-right: calc(2rem + 5px); }
 }
+
+/* Phones: the page cards are 2px wider on each side. The extra width goes into the side padding,
+   so everything inside stays put; the screws and gray lines move out with the sides. The shadow
+   is 2px shorter so its outer edge stays where it was. */
+@media (max-width: 800px) {
+  main.card { width: calc(100% - 2rem + 4px); padding-left: calc(1rem + 2px); padding-right: calc(1rem + 2px);
+              box-shadow: calc(0.6rem - 2px) calc(0.6rem - 2px) 0 var(--shade); }
+}
+
+/* Phones: the About Me box (name, bio and picture) is 2px wider on each side too, with everything
+   inside staying put and the shadow 2px shorter so its outer edge doesn't move. */
+@media (max-width: 800px) {
+  .about .about-text, .about .frame .frame-inner {
+    margin-left: -2px; margin-right: -2px;
+    padding-left: calc(1.1rem + 2px); padding-right: calc(1.1rem + 2px);
+    box-shadow: calc(var(--sh) - 2px) calc(var(--sh) - 2px) 0 var(--shade); }
+  .about .frame .frame-inner { width: calc(100% + 4px); max-width: none; }   /* the picture part has a set width, so it's widened directly */
+}

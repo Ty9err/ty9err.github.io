@@ -97,6 +97,10 @@
       .grid { grid-template-columns: 1fr 1fr; gap: 0.75rem; }
     }
     #more { display: block; margin: 1.5rem auto; }
+    /* Nothing more to show: faded yellow and unclickable, same look as the commission form's Send
+       button while commissions are closed */
+    #more:disabled, #more:disabled:hover { background: var(--accent); color: var(--bg); border-color: var(--accent);
+                                           opacity: 0.45; cursor: not-allowed; }
     /* Pop-up: rounded yellow outline (same as the commissions pop-up), no white focus ring */
     /* The pop-up is pinned near the top of the screen (instead of centered), so a longer title or
        description only makes it grow downward and never moves the arrows. */
@@ -235,7 +239,7 @@
     <p id="status" aria-live="polite"></p>
 
     <ul id="grid" class="grid"></ul>
-    <button type="button" id="more" hidden>Load More</button>
+    <button type="button" id="more" hidden>Show More</button>
 
     <dialog id="lightbox" aria-labelledby="lbTitle">
       <div class="lb-head">
@@ -267,9 +271,9 @@
   <script src="artworks.js"></script>
   <script>
     /* How many ROWS of pictures to show: START_ROWS when the gallery opens (or a filter changes),
-       then MORE_ROWS each time "Load more" is pressed. Rows are 5 pictures on desktop, 2 on phones. */
+       then MORE_ROWS each time "Show More" is pressed. Rows are 5 pictures on desktop, 2 on phones. */
     const START_ROWS = 4, MORE_ROWS = 4;
-    let loadedMore = false;   // has "Load More" been pressed since the last filter change? (then it loads by itself)
+    let loadedMore = false;   // has "Show More" been pressed since the last filter change? (then it loads by itself)
     const perRow = () => getComputedStyle(grid).gridTemplateColumns.split(" ").length;
 
     /* FILTER BUTTONS
@@ -375,7 +379,7 @@
     }
 
     /* ORDER: the gallery quietly opens newest year first (no year labels), going back in time as
-       visitors press "Load more". The year comes from a piece's four-digit tag (like "2019");
+       visitors press "Show More". The year comes from a piece's four-digit tag (like "2019");
        pieces without a year tag go at the end, and within each year the order is a random mix.
        Shuffle mixes everything regardless of year (or just that year, if a Year is picked).
        Reset goes back to newest first. */
@@ -409,11 +413,13 @@
         li.appendChild(b); grid.appendChild(li);
       });
       shown = Math.min(shown + rows * perRow(), current.length);
-      // Out of pieces: the button turns into "Show Less", which goes back to the top and the starting
-      // amount. If everything fit at the start, there's no button.
+      // Out of pieces after loading more: the button turns into "Show Less", which goes back to the
+      // top and the starting amount. If everything fit from the start, "Show More" fades to yellow
+      // and can't be clicked.
       const done = shown >= current.length;
-      $("more").hidden = current.length === 0 || (done && !loadedMore);
-      $("more").textContent = done ? "Show Less" : "Load More";
+      $("more").hidden = current.length === 0;
+      $("more").textContent = done && loadedMore ? "Show Less" : "Show More";
+      $("more").disabled = done && !loadedMore;
     }
 
     /* Pop-up viewer. "pos" is the piece's place in the current (filtered, shuffled) list,
@@ -548,7 +554,7 @@
     $("shuffle").addEventListener("click", () => { mixed = true; refresh(true); });   // mix everything up
     $("clearTag").addEventListener("click", () => { tag = ""; refresh(false); });
     $("more").addEventListener("click", () => {
-      if (shown >= current.length) showLess();
+      if (shown >= current.length && loadedMore) showLess();
       else { loadedMore = true; showMore(); autoLoad(); }
     });
 
@@ -564,11 +570,11 @@
         const keep = START_ROWS * perRow();
         [...grid.children].slice(keep).forEach(li => li.remove());
         shown = Math.min(keep, current.length);
-        $("more").textContent = "Load More";
+        $("more").textContent = "Show More"; $("more").disabled = shown >= current.length;
       })();
     }
 
-    /* After "Load More" has been pressed once, more pieces load by themselves as the visitor
+    /* After "Show More" has been pressed once, more pieces load by themselves as the visitor
        scrolls near the bottom, until the end. Changing a filter, Shuffle or Reset goes back to
        needing the button. */
     let waiting = false;
