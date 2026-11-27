@@ -97,10 +97,6 @@
       .grid { grid-template-columns: 1fr 1fr; gap: 0.75rem; }
     }
     #more { display: block; margin: 1.5rem auto; }
-    /* Nothing left to load: faded yellow and unclickable, same look as the commission form's Send
-       button while commissions are closed */
-    #more:disabled, #more:disabled:hover { background: var(--accent); color: var(--bg); border-color: var(--accent);
-                                           opacity: 0.45; cursor: not-allowed; }
     /* Pop-up: rounded yellow outline (same as the commissions pop-up), no white focus ring */
     /* The pop-up is pinned near the top of the screen (instead of centered), so a longer title or
        description only makes it grow downward and never moves the arrows. */
@@ -413,11 +409,11 @@
         li.appendChild(b); grid.appendChild(li);
       });
       shown = Math.min(shown + rows * perRow(), current.length);
-      // Out of pieces: the button fades to yellow and can't be clicked (like the commission form's
-      // Send button while commissions are closed). If everything fit at the start, there's no button.
+      // Out of pieces: the button turns into "Show Less", which goes back to the top and the starting
+      // amount. If everything fit at the start, there's no button.
       const done = shown >= current.length;
       $("more").hidden = current.length === 0 || (done && !loadedMore);
-      $("more").disabled = done;
+      $("more").textContent = done ? "Show Less" : "Load More";
     }
 
     /* Pop-up viewer. "pos" is the piece's place in the current (filtered, shuffled) list,
@@ -551,7 +547,26 @@
     });
     $("shuffle").addEventListener("click", () => { mixed = true; refresh(true); });   // mix everything up
     $("clearTag").addEventListener("click", () => { tag = ""; refresh(false); });
-    $("more").addEventListener("click", () => { loadedMore = true; showMore(); autoLoad(); });
+    $("more").addEventListener("click", () => {
+      if (shown >= current.length) showLess();
+      else { loadedMore = true; showMore(); autoLoad(); }
+    });
+
+    /* "Show Less": glide back to the top first, then quietly remove the extra pictures (so the page
+       doesn't jump while you can see it). Same pieces in the same order, back to the starting amount. */
+    function showLess() {
+      loadedMore = false;
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+      const start = performance.now();
+      (function trim() {
+        if (scrollY > 2 && performance.now() - start < 2500) return requestAnimationFrame(trim);
+        const keep = START_ROWS * perRow();
+        [...grid.children].slice(keep).forEach(li => li.remove());
+        shown = Math.min(keep, current.length);
+        $("more").textContent = "Load More";
+      })();
+    }
 
     /* After "Load More" has been pressed once, more pieces load by themselves as the visitor
        scrolls near the bottom, until the end. Changing a filter, Shuffle or Reset goes back to
