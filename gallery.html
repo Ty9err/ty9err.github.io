@@ -558,20 +558,34 @@
       else { loadedMore = true; showMore(); autoLoad(); }
     });
 
-    /* "Show Less": glide back to the top first, then quietly remove the extra pictures (so the page
-       doesn't jump while you can see it). Same pieces in the same order, back to the starting amount. */
+    /* "Show Less": glide back to the top, then quietly remove the extra pictures (so the page doesn't
+       jump while you can see it). Same pieces in the same order, back to the starting amount.
+       The glide starts slowly, speeds up, and eases to a stop. Longer trips take a little longer
+       (GLIDE_MIN to GLIDE_MAX milliseconds). If the visitor scrolls or taps during the glide, it
+       stops and nothing is removed. */
+    const GLIDE_MIN = 700, GLIDE_MAX = 1400;
+    const ease = t => (1 - Math.cos(Math.PI * t)) / 2;   // gentle start and gentle stop
     function showLess() {
+      const from = scrollY;
+      const time = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0
+                 : Math.min(GLIDE_MAX, Math.max(GLIDE_MIN, 400 + from * 0.15));
+      let stopped = false, start = null;
+      const stop = () => { stopped = true; };
+      const events = ["wheel", "touchstart", "keydown", "mousedown"];
+      events.forEach(e => addEventListener(e, stop, { passive: true, once: true }));
       loadedMore = false;
-      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
-      const start = performance.now();
-      (function trim() {
-        if (scrollY > 2 && performance.now() - start < 2500) return requestAnimationFrame(trim);
+      (function step(now) {
+        if (stopped) { loadedMore = true; return events.forEach(e => removeEventListener(e, stop)); }
+        if (start === null) start = now;
+        const t = time ? Math.min(1, (now - start) / time) : 1;
+        scrollTo({ top: Math.round(from * (1 - ease(t))), behavior: "instant" });
+        if (t < 1) return requestAnimationFrame(step);
+        events.forEach(e => removeEventListener(e, stop));
         const keep = START_ROWS * perRow();
         [...grid.children].slice(keep).forEach(li => li.remove());
         shown = Math.min(keep, current.length);
         $("more").textContent = "Show More"; $("more").disabled = shown >= current.length;
-      })();
+      })(performance.now());
     }
 
     /* After "Show More" has been pressed once, more pieces load by themselves as the visitor
